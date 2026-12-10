@@ -1277,7 +1277,7 @@ private fun deleteCachedSharedVideoInternal(cacheId: String): Boolean {
                 if (scheme == "http" || scheme == "https") {
                     return false
                 }
-                }.getOrDefault(true)
+                return false
             }
         }
 
