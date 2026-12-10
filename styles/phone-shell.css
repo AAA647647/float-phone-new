@@ -1688,3 +1688,32 @@ html[data-zoom-fallback] .phone-shell-wrap {
 .folder-dots .dot.active {
   background: color-mix(in srgb, var(--c-home-label, #ffffff) 85%, transparent);
 }
+
+
+/* ── 真机沉浸式全屏与 Dock 栏保底贴合适配 ── */
+@media (hover: none) and (pointer: coarse) {
+  :root {
+    --phone-screen-width: 100vw !important;
+    --phone-screen-height: 100dvh !important;
+    --home-grid-top-offset: calc(env(safe-area-inset-top, 0px) + 8px) !important;
+    --home-grid-bottom-trim: 8px !important;
+  }
+
+  .phone-shell {
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+
+  .icon-grid {
+    --slot-gap-y: clamp(2px, 1.2vh, 10px) !important;
+    padding-bottom: 0 !important;
+  }
+
+  .dock {
+    margin-top: auto !important;
+    margin-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px) !important;
+  }
+}
