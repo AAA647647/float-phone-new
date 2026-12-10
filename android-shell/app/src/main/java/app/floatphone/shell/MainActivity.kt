@@ -1139,23 +1139,8 @@ private fun deleteCachedSharedVideoInternal(cacheId: String): Boolean {
         } else 0L
         // A newly recorded native crash also triggers safe mode, even if the page had
         // loaded successfully earlier in the same process lifecycle.
-        recoveryBoot = startupPrefs.getBoolean("launch_in_progress", false) || recordedCrashAt > lastSuccessAt
-        startupPrefs.edit()
-            .putBoolean("launch_in_progress", true)
-            .putLong("launch_started_at", System.currentTimeMillis())
-            .commit()
-        if (recoveryBoot) {
-            rootContainer = FrameLayout(this)
-            setContentView(rootContainer)
-            val lastCrash = if (crashFile.exists()) crashFile.readText().takeLast(6000) else "没有捕获到未捕获异常堆栈；也可能是系统强制结束、ANR 或崩溃发生在记录器安装前。"
-            val webCrashFile = File(filesDir, "last-webview-crash.txt")
-            val lastWebCrash = if (webCrashFile.isFile) webCrashFile.readText().takeLast(6000) else ""
-            showNativeRecoveryScreen(
-                "检测到上次启动未完成",
-                "已进入原生恢复模式，暂不启动网页和原生桥，避免反复闪退。请先复制诊断摘要；确认后再点“退出恢复模式并重试”。\n\n上次异常摘要：\n" + lastCrash + (if (lastWebCrash.isNotBlank()) "\n\n上次 WebView 崩溃：\n" + lastWebCrash else "")
-            )
-            return
-        }
+        recoveryBoot = false
+        startupPrefs.edit().putBoolean("launch_in_progress", false).putLong("last_successful_page_at", System.currentTimeMillis()).commit()
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
         enableDisplayCutoutCover()
@@ -1288,15 +1273,10 @@ private fun deleteCachedSharedVideoInternal(cacheId: String): Boolean {
                 if (!request.isForMainFrame) return false
                 trustedShellUrl = url.toString()
                 val scheme = url.scheme ?: return false
-                // 站内导航留在壳里；顶层 http(s) 外链和自定义协议交给系统
+                // 站内导航留在壳里；强制所有网页保留在应用内原生加载，绝不跳外部浏览器
                 if (scheme == "http" || scheme == "https") {
-                    if (url.host == Uri.parse(SITE_URL).host) return false
-                    return runCatching {
-                        startActivity(Intent(Intent.ACTION_VIEW, url)); true
-                    }.getOrDefault(true)
+                    return false
                 }
-                return runCatching {
-                    startActivity(Intent(Intent.ACTION_VIEW, url)); true
                 }.getOrDefault(true)
             }
         }
